@@ -3,8 +3,6 @@
 namespace App\Entity;
 
 use App\Repository\SportMatchRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use App\Enum\MatchStatus;
@@ -20,7 +18,7 @@ class SportMatch
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
-    private ?tournament $tournament = null;
+    private ?Tournament $tournament = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
@@ -44,8 +42,6 @@ class SportMatch
 
     public function __construct()
     {
-        $this->player1 = new ArrayCollection();
-        $this->player2 = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -53,75 +49,37 @@ class SportMatch
         return $this->id;
     }
 
-    public function getTournament(): ?tournament
+    public function getTournament(): ?Tournament
     {
         return $this->tournament;
     }
 
-    public function setTournament(?tournament $tournament): static
+    public function setTournament(?Tournament $tournament): static
     {
         $this->tournament = $tournament;
 
         return $this;
     }
 
-    /**
-     * @return Collection<int, User>
-     */
-    public function getPlayer1(): Collection
+    public function getPlayer1(): ?User
     {
         return $this->player1;
     }
 
-    public function addPlayer1(User $player1): static
+    public function setPlayer1(?User $player1): self
     {
-        if (!$this->player1->contains($player1)) {
-            $this->player1->add($player1);
-        }
-
+        $this->player1 = $player1;
         return $this;
     }
 
-    public function removePlayer1(User $player1): static
-    {
-        $this->player1->removeElement($player1);
-
-        return $this;
-    }
-
-    public function getNo(): ?string
-    {
-        return $this->no;
-    }
-
-    public function setNo(string $no): static
-    {
-        $this->no = $no;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    public function getPlayer2(): Collection
+    public function getPlayer2(): ?User
     {
         return $this->player2;
     }
 
-    public function addPlayer2(User $player2): static
+    public function setPlayer2(?User $player2): self
     {
-        if (!$this->player2->contains($player2)) {
-            $this->player2->add($player2);
-        }
-
-        return $this;
-    }
-
-    public function removePlayer2(User $player2): static
-    {
-        $this->player2->removeElement($player2);
-
+        $this->player2 = $player2;
         return $this;
     }
 
