@@ -1,7 +1,6 @@
 erreurs appfixtures contraintes sql
-preciser les groupes dans entity
-tester chaque endpoint avec les fixtures
-refaire des fixtures plus globales
+preciser les groupes (#Groups([user:write]) par exemple dans les entity
+refaire des fixtures plus globales en testant tous les endpoints
 
 ensuite
 
