@@ -1,0 +1,10 @@
+erreurs appfixtures contraintes sql
+preciser les groupes dans entity
+tester chaque endpoint avec les fixtures
+refaire des fixtures plus globales
+
+ensuite
+
+tester les spécificités
+configurer l'administration avec ui
+et ecrire les tests unitaires
