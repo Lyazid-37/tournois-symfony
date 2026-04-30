@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<header>
+    <nav>
+        <a href="{{ path('admin_dashboard') }}"><strong>Admin</strong></a> |
+        <a href="{{ path('admin_tournament_index') }}">Tournois</a> |
+        <a href="{{ path('admin_user_index') }}">Utilisateurs</a> |
+        <a href="{{ path('admin_registration_index') }}">Inscriptions</a> |
+        <a href="{{ path('admin_match_index') }}">Matchs</a>
+        {% if app.user %} | <span>{{ app.user.userIdentifier }}</span> | <a href="{{ path('app_logout') }}">Déconnexion</a>{% endif %}
+    </nav>
+    <hr>
+</header>
+<main>
+    {% for label, messages in app.flashes %}
+        {% for m in messages %}<p><em>{{ m }}</em></p>{% endfor %}
+    {% endfor %}
+    {% block admin_body %}{% endblock %}
+</main>
+{% endblock %}

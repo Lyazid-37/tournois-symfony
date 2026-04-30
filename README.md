@@ -1,9 +1,268 @@
-erreurs appfixtures contraintes sql ;
-preciser les groupes (#Groups([user:write]) par exemple dans les entity ;
-refaire des fixtures plus globales en testant tous les endpoints ;
+# Documentation Tournois — Plateforme de Gestion de Tournois de Sport
 
-ensuite
+---
 
-tester les Spécificités de la consigne
-configurer l'administration avec ui 
-et ecrire les tests unitaires
+## Sommaire
+
+1. [Fonctionnalités](#fonctionnalités)
+2. [Architecture](#architecture)
+3. [Installation](#installation)
+4. [Comptes de test](#comptes-de-test)
+5. [Routes de l'API](#routes-de-lapi)
+6. [Panel d'administration](#panel-dadministration)
+7. [Sécurité](#sécurité)
+8. [Événements](#événements)
+9. [Commande Symfony](#commande-symfony)
+10. [Fixtures](#fixtures)
+11. [Tests](#tests)
+12. [Documentation complémentaire](#documentation-complémentaire)
+
+---
+
+## Fonctionnalités
+
+- **Gestion des Tournois** : création, modification, suppression, statut calculé dynamiquement (`à venir` / `en cours` / `terminé`) selon les dates.
+- **Gestion des Joueurs** : inscription publique, profil, CRUD complet protégé par JWT.
+- **Inscriptions** : un joueur s'inscrit à un tournoi (`en attente` ou `confirmée`).
+- **Parties** : création/édition/suppression de matchs ; bascule automatique en `terminé` quand les deux scores sont remplis.
+- **Administration** : panel `/admin` Twig réservé aux `ROLE_ADMIN` (CRUD sur tournois, users, inscriptions, matchs).
+- **Notifications** : événements logués lors des mises à jour de score (joueur uniquement) et de la victoire d'un tournoi.
+
+---
+
+## Architecture
+
+```
+src/
+├── Command/UserStatsCommand.php       # app:user:stats
+├── Controller/
+│   ├── Api/                           # API REST (firewall JWT)
+│   ├── Admin/                         # Panel Twig (form_login)
+│   └── SecurityController.php         # /login, /logout
+├── DataFixtures/AppFixtures.php       # Jeu de données déterministe
+├── Entity/{User,Tournament,Registration,SportMatch}.php
+├── Enum/{User,Tournament,Registration,Match}Status.php
+├── Event/{ScoreUpdatedEvent,TournamentWonEvent}.php
+├── EventListener/                      # Listeners avec #[AsEventListener]
+├── Repository/                         # Repositories Doctrine
+└── Security/Voter/MatchScoreVoter.php  # Autorisation édition score
+
+config/
+├── packages/security.yaml              # 3 firewalls : login, api, main
+├── packages/lexik_jwt_authentication.yaml
+└── jwt/                                # Clés RSA (non commit)
+
+templates/
+├── admin/                              # Vues panel admin
+├── security/                           # /login
+├── base.html.twig
+└── bundles/TwigBundle/Exception/error403.html.twig
+
+tests/
+├── Security/MatchScoreVoterTest.php   # Tests unitaires Voter
+└── Controller/TournamentApiTest.php    # Tests fonctionnels JWT
+```
+
+---
+
+## Installation
+
+### Prérequis
+
+- PHP 8.4+ avec extensions `ctype`, `iconv`, `pdo_mysql`, `openssl`
+- Composer 2.x
+- MySQL 8 (testé via WAMP `mysql8.4.7`)
+- OpenSSL (livré avec Git Bash sous Windows)
+
+### Étapes
+
+```bash
+# 1. Cloner et installer les dépendances
+git clone <url> tournois-symfony
+cd tournois-symfony
+composer install
+
+# 2. Configurer la base de données
+# Créer .env.local à la racine :
+echo 'DATABASE_URL="mysql://root@127.0.0.1:3306/tournois?serverVersion=8.0.32&charset=utf8mb4"' > .env.local
+
+# 3. Créer le schéma et charger les fixtures
+php bin/console doctrine:database:create
+php bin/console doctrine:schema:create
+php bin/console doctrine:fixtures:load --no-interaction
+
+# 4. Générer les clés JWT
+mkdir -p config/jwt
+PASS=$(grep JWT_PASSPHRASE .env | cut -d= -f2)
+openssl genrsa -aes256 -passout pass:$PASS -out config/jwt/private.pem 4096
+openssl rsa -pubout -in config/jwt/private.pem -passin pass:$PASS -out config/jwt/public.pem
+
+# 5. Démarrer le serveur
+symfony server:start
+# ou : php -S 127.0.0.1:8000 -t public
+```
+
+L'application est accessible sur `http://127.0.0.1:8000`.
+
+> **Alternative** : un dump SQL `tournois.sql` à jour est fourni à la racine. Préférer cependant les fixtures (toujours synchronisées avec le code).
+
+---
+
+## Comptes de test
+
+| Rôle  | Email                  | Mot de passe |
+|-------|------------------------|--------------|
+| Admin | `admin@tournois.fr`    | `admin123`   |
+| Joueur (PSG) | `dembele@psg.fr`  | `toortoor`   |
+| Joueurs PSG | `doue@psg.fr`, `vitinha@psg.fr`, `barcola@psg.fr` | `password` |
+| 15 autres joueurs nommés | (cf. `AppFixtures.php`) | `password` |
+
+---
+
+## Routes de l'API
+
+Toutes les routes `/api/*` (sauf `/api/login`) exigent un en-tête `Authorization: Bearer <jwt>`.
+
+### Authentification
+
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| POST | `/api/login` | Body : `{ "email": "...", "password": "..." }` → `{ "token": "..." }` |
+| POST | `/register` | Création publique d'un compte |
+
+### Tournois
+
+| Méthode | Route |
+|---------|-------|
+| GET    | `/api/tournaments` |
+| POST   | `/api/tournaments` |
+| GET    | `/api/tournaments/{id}` |
+| PUT    | `/api/tournaments/{id}` |
+| DELETE | `/api/tournaments/{id}` |
+
+### Joueurs
+
+| Méthode | Route |
+|---------|-------|
+| GET    | `/api/players` |
+| GET    | `/api/players/{id}` |
+| PUT    | `/api/players/{id}` |
+| DELETE | `/api/players/{id}` |
+
+### Inscriptions
+
+| Méthode | Route |
+|---------|-------|
+| GET    | `/api/tournaments/{id}/registrations` |
+| POST   | `/api/tournaments/{id}/registrations` |
+| DELETE | `/api/tournaments/{idTournament}/registrations/{idRegistration}` |
+
+### Parties
+
+| Méthode | Route |
+|---------|-------|
+| GET    | `/api/tournaments/{id}/sport-matchs` |
+| POST   | `/api/tournaments/{id}/sport-matchs` |
+| GET    | `/api/tournaments/{idTournament}/sport-matchs/{idSportMatchs}` |
+| PUT    | `/api/tournaments/{idTournament}/sport-matchs/{idSportMatchs}` |
+| DELETE | `/api/tournaments/{idTournament}/sport-matchs/{idSportMatchs}` |
+
+
+---
+
+## Panel d'administration
+
+Accès via `http://127.0.0.1:8000/admin`. Authentification via formulaire (`form_login`), réservée à `ROLE_ADMIN`.
+
+Pages :
+- `/admin` — tableau de bord
+- `/admin/tournament` — CRUD tournois
+- `/admin/user` — CRUD joueurs
+- `/admin/registration` — CRUD inscriptions
+- `/admin/sport_match` — CRUD parties
+
+Un utilisateur connecté sans `ROLE_ADMIN` est redirigé vers une page **403** personnalisée (`templates/bundles/TwigBundle/Exception/error403.html.twig`).
+
+---
+
+## Sécurité
+
+3 firewalls distincts dans `config/packages/security.yaml` :
+
+| Firewall | Pattern | Méthode |
+|----------|---------|---------|
+| `login`  | `^/api/login` | `json_login` (clé JSON `email`) |
+| `api`    | `^/api`       | JWT stateless (Lexik) |
+| `main`   | reste         | `form_login` + cookie de session pour le panel admin |
+
+**Voter `MatchScoreVoter`** : seul `player1`, `player2` du match, ou un `ROLE_ADMIN` peut appeler `PUT /api/tournaments/{idT}/sport-matchs/{idM}`. Implémenté avec `Symfony\Component\Security\Core\Authorization\Voter\Voter` (cf. `src/Security/Voter/MatchScoreVoter.php`).
+
+**Validation** : `#[Assert\NotBlank]`, `#[Assert\Email]`, `#[Assert\Positive]` sur `User` et `Tournament` ; `ValidatorInterface` injecté dans `UserController::register` et `TournamentController::create`.
+
+---
+
+## Événements
+
+Système d'events Symfony avec `EventDispatcher` et listeners auto-câblés via `#[AsEventListener]`.
+
+| Event | Déclencheur | Listener |
+|-------|-------------|----------|
+| `ScoreUpdatedEvent` | `PUT score` par un **joueur** (pas un admin) | `ScoreUpdatedListener` → log `[NOTIF] Score mis à jour ...` |
+| `TournamentWonEvent` | Dernier match du tournoi terminé + winner défini | `TournamentWonListener` → log `[NOTIF] Tournoi ... remporté par ...` |
+
+Les notifications sont envoyées dans `var/log/dev.log` (un projet réel remplacerait `LoggerInterface` par `MailerInterface`).
+
+> Conformément au sujet : **un admin qui modifie un score ne déclenche aucune notification** (clause `!$this->isGranted('ROLE_ADMIN')` dans `SportMatchController::update`).
+
+---
+
+## Commande Symfony
+
+```bash
+php bin/console app:user:stats <userId> [tournamentId]
+```
+
+Affiche, pour un joueur, le nombre de matchs joués / gagnés / perdus / nuls / en attente, soit globalement soit pour un tournoi spécifique.
+
+Exemples :
+```bash
+php bin/console app:user:stats 2          # toutes compétitions
+php bin/console app:user:stats 2 2        # tournoi id=2 uniquement
+```
+
+Implémentation : `src/Command/UserStatsCommand.php` (`#[AsCommand]` + `SymfonyStyle`).
+
+---
+
+## Fixtures
+
+`src/DataFixtures/AppFixtures.php` charge un jeu de données déterministe :
+
+- 1 admin (`ROLE_ADMIN`) + 1 joueur Dembele + 3 joueurs PSG (Doué, Vitinha, Barcola) + 15 joueurs nommés
+- 3 tournois : « Master de Tennis » (à venir), « LAN Party Gaming » (en cours), « Coupe du Monde » (à venir, +2 mois)
+- 9 inscriptions confirmées
+- 2 matchs (1 terminé 3-1, 1 en attente)
+
+```bash
+php bin/console doctrine:fixtures:load --no-interaction
+```
+
+---
+
+## Tests
+
+```bash
+# Préparer la base de test (une fois)
+php bin/console --env=test doctrine:database:create
+php bin/console --env=test doctrine:schema:create
+php bin/console --env=test doctrine:fixtures:load --no-interaction
+
+# Lancer la suite
+php bin/phpunit
+```
+
+Suite : **5 tests, 8 assertions** :
+- `tests/Security/MatchScoreVoterTest.php` — 3 tests unitaires (player1 grants, stranger denies, admin grants)
+- `tests/Controller/TournamentApiTest.php` — 2 tests fonctionnels (`401` sans token, `200` avec JWT valide)
+
+

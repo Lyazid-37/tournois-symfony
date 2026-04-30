@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Matchs{% endblock %}
+{% block admin_body %}
+<h1>Matchs</h1>
+<p><a href="{{ path('admin_match_new') }}">+ Nouveau</a></p>
+<table border="1" cellpadding="6">
+    <thead><tr><th>ID</th><th>Tournoi</th><th>Joueurs</th><th>Date</th><th>Score</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for m in matches %}
+        <tr>
+            <td>{{ m.id }}</td>
+            <td>{{ m.tournament.tournamentName }}</td>
+            <td>{{ m.player1.firstName }} {{ m.player1.lastName }} vs {{ m.player2.firstName }} {{ m.player2.lastName }}</td>
+            <td>{{ m.matchDate|date('Y-m-d') }}</td>
+            <td>{{ m.scorePlayer1 ?? '-' }} / {{ m.scorePlayer2 ?? '-' }}</td>
+            <td>{{ m.status.value }}</td>
+            <td>
+                <a href="{{ path('admin_match_edit', {id: m.id}) }}">Modifier</a>
+                <form method="post" action="{{ path('admin_match_delete', {id: m.id}) }}" style="display:inline" onsubmit="return confirm('Supprimer ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ m.id) }}">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

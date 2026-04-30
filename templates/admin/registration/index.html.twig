@@ -1,0 +1,27 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Inscriptions{% endblock %}
+{% block admin_body %}
+<h1>Inscriptions</h1>
+<p><a href="{{ path('admin_registration_new') }}">+ Nouvelle</a></p>
+<table border="1" cellpadding="6">
+    <thead><tr><th>ID</th><th>Joueur</th><th>Tournoi</th><th>Date</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for r in registrations %}
+        <tr>
+            <td>{{ r.id }}</td>
+            <td>{{ r.player.firstName }} {{ r.player.lastName }}</td>
+            <td>{{ r.tournament.tournamentName }}</td>
+            <td>{{ r.registrationDate|date('Y-m-d') }}</td>
+            <td>{{ r.status.value }}</td>
+            <td>
+                <a href="{{ path('admin_registration_edit', {id: r.id}) }}">Modifier</a>
+                <form method="post" action="{{ path('admin_registration_delete', {id: r.id}) }}" style="display:inline" onsubmit="return confirm('Supprimer ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ r.id) }}">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

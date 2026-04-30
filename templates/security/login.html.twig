@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block body %}
+<div style="max-width:400px;margin:60px auto;font-family:sans-serif;">
+    <h1>Connexion admin</h1>
+    {% if error %}
+        <div style="background:#fdd;padding:10px;border:1px solid #c00;margin-bottom:15px;">
+            {{ error.messageKey|trans(error.messageData, 'security') }}
+        </div>
+    {% endif %}
+    {% if app.user %}
+        <div style="margin-bottom:15px;">
+            Connecté en tant que <b>{{ app.user.userIdentifier }}</b>,
+            <a href="{{ path('app_logout') }}">Déconnexion</a>
+        </div>
+    {% endif %}
+    <form method="post">
+        <p>
+            <label>Email</label><br>
+            <input type="email" name="_username" value="{{ last_username }}" required style="width:100%;padding:8px;">
+        </p>
+        <p>
+            <label>Mot de passe</label><br>
+            <input type="password" name="_password" required style="width:100%;padding:8px;">
+        </p>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button type="submit" style="padding:10px 20px;">Se connecter</button>
+    </form>
+</div>
+{% endblock %}

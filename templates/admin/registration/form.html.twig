@@ -1,0 +1,18 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ action }} inscription{% endblock %}
+{% block admin_body %}
+<h1>{{ action }} une inscription</h1>
+<form method="post">
+    <p><label>Tournoi<br><select name="tournamentId" required>
+        {% for t in tournaments %}<option value="{{ t.id }}" {{ reg.tournament and reg.tournament.id == t.id ? 'selected' }}>{{ t.tournamentName }}</option>{% endfor %}
+    </select></label></p>
+    <p><label>Joueur<br><select name="playerId" required>
+        {% for u in users %}<option value="{{ u.id }}" {{ reg.player and reg.player.id == u.id ? 'selected' }}>{{ u.firstName }} {{ u.lastName }}</option>{% endfor %}
+    </select></label></p>
+    <p><label>Date d'inscription<br><input type="date" name="registrationDate" value="{{ reg.registrationDate ? reg.registrationDate|date('Y-m-d') : 'now'|date('Y-m-d') }}"></label></p>
+    <p><label>Statut<br><select name="status">
+        {% for s in statuses %}<option value="{{ s.value }}" {{ reg.status == s ? 'selected' }}>{{ s.value }}</option>{% endfor %}
+    </select></label></p>
+    <p><button type="submit">{{ action }}</button> <a href="{{ path('admin_registration_index') }}">Annuler</a></p>
+</form>
+{% endblock %}

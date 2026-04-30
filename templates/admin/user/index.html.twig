@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Utilisateurs{% endblock %}
+{% block admin_body %}
+<h1>Utilisateurs</h1>
+<p><a href="{{ path('admin_user_new') }}">+ Nouveau</a></p>
+<table border="1" cellpadding="6">
+    <thead><tr><th>ID</th><th>Nom</th><th>Username</th><th>Email</th><th>Rôles</th><th>Statut</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+        <tr>
+            <td>{{ u.id }}</td>
+            <td>{{ u.firstName }} {{ u.lastName }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.emailAddress }}</td>
+            <td>{{ u.roles|join(', ') }}</td>
+            <td>{{ u.status.value }}</td>
+            <td>
+                <a href="{{ path('admin_user_edit', {id: u.id}) }}">Modifier</a>
+                <form method="post" action="{{ path('admin_user_delete', {id: u.id}) }}" style="display:inline" onsubmit="return confirm('Supprimer ?')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ u.id) }}">
+                    <button type="submit">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

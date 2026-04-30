@@ -1,0 +1,11 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}Dashboard admin{% endblock %}
+{% block admin_body %}
+<h1>Tableau de bord</h1>
+<ul>
+    <li><a href="{{ path('admin_tournament_index') }}">Tournois</a> : {{ tournament_count }}</li>
+    <li><a href="{{ path('admin_user_index') }}">Utilisateurs</a> : {{ user_count }}</li>
+    <li><a href="{{ path('admin_registration_index') }}">Inscriptions</a> : {{ registration_count }}</li>
+    <li><a href="{{ path('admin_match_index') }}">Matchs</a> : {{ match_count }}</li>
+</ul>
+{% endblock %}

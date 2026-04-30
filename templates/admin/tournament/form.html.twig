@@ -1,0 +1,22 @@
+{% extends 'admin/layout.html.twig' %}
+{% block title %}{{ action }} tournoi{% endblock %}
+{% block admin_body %}
+<h1>{{ action }} un tournoi</h1>
+<form method="post">
+    <p><label>Nom<br><input name="tournamentName" value="{{ tournament.tournamentName }}" required></label></p>
+    <p><label>Sport<br><input name="sport" value="{{ tournament.sport }}" required></label></p>
+    <p><label>Date début<br><input type="date" name="startDate" value="{{ tournament.startDate ? tournament.startDate|date('Y-m-d') : '' }}" required></label></p>
+    <p><label>Date fin<br><input type="date" name="endDate" value="{{ tournament.endDate ? tournament.endDate|date('Y-m-d') : '' }}" required></label></p>
+    <p><label>Lieu<br><input name="location" value="{{ tournament.location }}"></label></p>
+    <p><label>Description<br><textarea name="description" required>{{ tournament.description }}</textarea></label></p>
+    <p><label>Max participants<br><input type="number" name="maxParticipants" value="{{ tournament.maxParticipants }}" required></label></p>
+    <p><label>Organisateur<br><select name="organizerId" required>
+        {% for u in users %}<option value="{{ u.id }}" {{ tournament.organizer and tournament.organizer.id == u.id ? 'selected' }}>{{ u.firstName }} {{ u.lastName }} ({{ u.emailAddress }})</option>{% endfor %}
+    </select></label></p>
+    <p><label>Vainqueur (optionnel)<br><select name="winnerId">
+        <option value="">— Aucun —</option>
+        {% for u in users %}<option value="{{ u.id }}" {{ tournament.winner and tournament.winner.id == u.id ? 'selected' }}>{{ u.firstName }} {{ u.lastName }}</option>{% endfor %}
+    </select></label></p>
+    <p><button type="submit">{{ action }}</button> <a href="{{ path('admin_tournament_index') }}">Annuler</a></p>
+</form>
+{% endblock %}
