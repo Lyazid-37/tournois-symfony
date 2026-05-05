@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 class TournamentController extends AbstractController
 {
     #[Route('', methods: ['GET'])]
-    public function index(TournamentRepository $repo): JsonResponse 
+    public function index(TournamentRepository $repo): JsonResponse
     {
         return $this->json($repo->findAll(), context: ['groups' => 'tournament:read']);
     }
@@ -53,29 +53,35 @@ class TournamentController extends AbstractController
     }
 
     #[Route('/{id}', methods: ['GET'])]
-    public function show(Tournament $tournament): JsonResponse 
+    public function show(int $id, TournamentRepository $repo): JsonResponse
     {
+        $tournament = $repo->find($id);
+        if (!$tournament) return $this->json(['error' => 'Tournament not found'], 404);
         return $this->json($tournament, context: ['groups' => 'tournament:read']);
     }
 
     #[Route('/{id}', methods: ['PUT'])]
-    public function update(Tournament $tournament, Request $request, EntityManagerInterface $em): JsonResponse 
+    public function update(int $id, Request $request, TournamentRepository $repo, EntityManagerInterface $em): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
+        $tournament = $repo->find($id);
+        if (!$tournament) return $this->json(['error' => 'Tournament not found'], 404);
+
+        $data = json_decode($request->getContent(), true) ?? [];
         $tournament->setTournamentName($data['tournamentName'] ?? $tournament->getTournamentName())
                    ->setDescription($data['description'] ?? $tournament->getDescription())
                    ->setLocation($data['location'] ?? $tournament->getLocation());
         $em->flush();
-        return $this->json($tournament, context: ['groups' => 'tournament:read']);
+        return $this->json(['message' => 'Tournament updated', 'tournament' => $tournament], 200, [], ['groups' => 'tournament:read']);
     }
 
     #[Route('/{id}', methods: ['DELETE'])]
-    public function delete(Tournament $tournament, EntityManagerInterface $em): JsonResponse 
+    public function delete(int $id, TournamentRepository $repo, EntityManagerInterface $em): JsonResponse
     {
+        $tournament = $repo->find($id);
+        if (!$tournament) return $this->json(['error' => 'Tournament not found'], 404);
+
         $em->remove($tournament);
         $em->flush();
-        return $this->json(null, 204);
+        return $this->json(['message' => 'Tournament deleted'], 200);
     }
 }
-
-?>

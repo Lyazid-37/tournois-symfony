@@ -18,15 +18,19 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class SportMatchController extends AbstractController
 {
     #[Route('/api/tournaments/{id}/sport-matchs', methods: ['GET'])]
-    public function index(Tournament $tournament): JsonResponse
+    public function index(int $id, \App\Repository\TournamentRepository $tRepo): JsonResponse
     {
+        $tournament = $tRepo->find($id);
+        if (!$tournament) return $this->json(['error' => 'Tournament not found'], 404);
         return $this->json($tournament->getGames(), context: ['groups' => 'match:read']);
     }
 
     #[Route('/api/tournaments/{id}/sport-matchs', methods: ['POST'])]
-    public function create(Tournament $tournament, Request $request, UserRepository $userRepo, RegistrationRepository $regRepo, EntityManagerInterface $em): JsonResponse
+    public function create(int $id, \App\Repository\TournamentRepository $tRepo, Request $request, UserRepository $userRepo, RegistrationRepository $regRepo, EntityManagerInterface $em): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
+        $tournament = $tRepo->find($id);
+        if (!$tournament) return $this->json(['error' => 'Tournament not found'], 404);
         $data = json_decode($request->getContent(), true);
         $p1 = $userRepo->find($data['player1Id'] ?? 0);
         $p2 = $userRepo->find($data['player2Id'] ?? 0);
@@ -55,7 +59,7 @@ class SportMatchController extends AbstractController
     public function show(int $idSportMatchs, SportMatchRepository $repo): JsonResponse
     {
         $match = $repo->find($idSportMatchs);
-        if (!$match) return $this->json(['error' => 'Not found'], 404);
+        if (!$match) return $this->json(['error' => 'Match not found'], 404);
         return $this->json($match, context: ['groups' => 'match:read']);
     }
 
@@ -63,7 +67,7 @@ class SportMatchController extends AbstractController
     public function update(int $idSportMatchs, Request $request, SportMatchRepository $repo, EntityManagerInterface $em, EventDispatcherInterface $dispatcher): JsonResponse
     {
         $match = $repo->find($idSportMatchs);
-        if (!$match) return $this->json(['error' => 'Not found'], 404);
+        if (!$match) return $this->json(['error' => 'Match not found'], 404);
 
         $this->denyAccessUnlessGranted(MatchScoreVoter::EDIT_SCORE, $match);
 
@@ -109,9 +113,9 @@ class SportMatchController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $match = $repo->find($idSportMatchs);
-        if (!$match) return $this->json(['error' => 'Not found'], 404);
+        if (!$match) return $this->json(['error' => 'Match not found'], 404);
         $em->remove($match);
         $em->flush();
-        return $this->json(null, 204);
+        return $this->json(['message' => 'Match deleted'], 200);
     }
 }

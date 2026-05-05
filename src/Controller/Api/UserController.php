@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class UserController extends AbstractController
 {
-    #[Route('/register', methods: ['POST'])]
+    #[Route('/api/register', methods: ['POST'])]
     public function register(Request $request, UserPasswordHasherInterface $hasher, EntityManagerInterface $em, ValidatorInterface $validator): JsonResponse
     {
         $data = json_decode($request->getContent(), true) ?? [];
@@ -39,34 +39,40 @@ class UserController extends AbstractController
     }
 
     #[Route('/api/players', methods: ['GET'])]
-    public function index(UserRepository $repo): JsonResponse 
+    public function index(UserRepository $repo): JsonResponse
     {
         return $this->json($repo->findAll(), context: ['groups' => 'user:read']);
     }
 
     #[Route('/api/players/{id}', methods: ['GET'])]
-    public function show(User $user): JsonResponse 
+    public function show(int $id, UserRepository $repo): JsonResponse
     {
+        $user = $repo->find($id);
+        if (!$user) return $this->json(['error' => 'User not found'], 404);
         return $this->json($user, context: ['groups' => 'user:read']);
     }
 
     #[Route('/api/players/{id}', methods: ['PUT'])]
-    public function update(User $user, Request $request, EntityManagerInterface $em): JsonResponse 
+    public function update(int $id, Request $request, UserRepository $repo, EntityManagerInterface $em): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
+        $user = $repo->find($id);
+        if (!$user) return $this->json(['error' => 'User not found'], 404);
+
+        $data = json_decode($request->getContent(), true) ?? [];
         $user->setFirstName($data['firstName'] ?? $user->getFirstName())
              ->setLastName($data['lastName'] ?? $user->getLastName());
         $em->flush();
-        return $this->json($user, context: ['groups' => 'user:read']);
+        return $this->json(['message' => 'User updated', 'user' => $user], 200, [], ['groups' => 'user:read']);
     }
 
     #[Route('/api/players/{id}', methods: ['DELETE'])]
-    public function delete(User $user, EntityManagerInterface $em): JsonResponse 
+    public function delete(int $id, UserRepository $repo, EntityManagerInterface $em): JsonResponse
     {
+        $user = $repo->find($id);
+        if (!$user) return $this->json(['error' => 'User not found'], 404);
+
         $em->remove($user);
         $em->flush();
-        return $this->json(null, 204);
+        return $this->json(['message' => 'User deleted'], 200);
     }
 }
-
-?>
