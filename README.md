@@ -70,7 +70,7 @@ tests/
 ### Prérequis
 
 - **PHP 8.4** (8.4.20 recommandé) — VS17 x64 **Non Thread Safe**
-  ⚠️ PHP 8.5 n'est **pas** compatible (`lcobucci/jwt` exige `~8.2 || ~8.3 || ~8.4`)
+  Attention : PHP 8.5 n'est **pas** compatible (`lcobucci/jwt` exige `~8.2 || ~8.3 || ~8.4`)
 - **Composer 2.x**
 - **MySQL** (via WAMP, XAMPP, ou installation directe)
 - **Symfony CLI** (recommandé pour `symfony serve`)
@@ -85,7 +85,7 @@ Extensions PHP requises : `ctype`, `iconv`, `mbstring`, `openssl`, `pdo_mysql`, 
 #### A.1 — Installer PHP 8.4
 
 1. Télécharger **PHP 8.4.x VS17 x64 Non Thread Safe** :
-   👉 https://windows.php.net/downloads/releases/archives/
+   https://windows.php.net/downloads/releases/archives/
    Chercher : `php-8.4.X-nts-Win32-vs17-x64.zip` (≈ 30 Mo, **pas** le `php-test-pack`)
 2. Extraire dans `C:\php`
 3. Le dossier doit contenir : `php.exe`, `php.ini-development`, dossier `ext/`
@@ -140,19 +140,19 @@ Fermer/rouvrir PowerShell.
 
 #### A.5 — Installer Composer
 
-👉 https://getcomposer.org/Composer-Setup.exe — exécuter, suivre l'assistant.
+https://getcomposer.org/Composer-Setup.exe — exécuter, suivre l'assistant.
 
 Vérifier : `composer -V`
 
 #### A.6 — Installer Symfony CLI
 
-👉 https://symfony.com/download — installeur Windows.
+https://symfony.com/download — installeur Windows.
 
 Vérifier : `symfony -v`
 
 #### A.7 — Installer WAMP (ou autre MySQL)
 
-👉 https://www.wampserver.com/
+https://www.wampserver.com/
 
 Démarrer WAMP, l'icône doit être **verte** (Apache + MySQL actifs).
 
@@ -162,13 +162,20 @@ Démarrer WAMP, l'icône doit être **verte** (Apache + MySQL actifs).
 
 ### B. Installation du projet
 
-#### B.1 — Cloner et installer les dépendances
+#### B.1 — Dézipper et installer les dépendances
+
+1. **Dézipper** l'archive `tournois-symfony.zip` à l'emplacement de votre choix (ex : `C:\Users\<vous>\Documents\`).
+   → vous obtenez un dossier `tournois-symfony/`.
+
+2. Ouvrir un PowerShell dans ce dossier :
 
 ```powershell
-git clone <url> tournois-symfony
-cd tournois-symfony
+cd C:\Users\<vous>\Documents\tournois-symfony
 composer install
 ```
+
+> Note : le dossier `vendor/` n'est **pas** inclus dans le zip — c'est `composer install` qui le télécharge (~100 Mo, prend 1-2 min).
+> Idem pour `var/cache/`, `var/log/`, et les clés JWT (`config/jwt/*.pem`) qui seront régénérés aux étapes suivantes.
 
 #### B.2 — Configurer la base de données
 
