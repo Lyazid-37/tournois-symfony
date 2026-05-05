@@ -15,7 +15,6 @@
 9. [Commande Symfony](#commande-symfony)
 10. [Fixtures](#fixtures)
 11. [Tests](#tests)
-12. [Documentation complémentaire](#documentation-complémentaire)
 
 
 ---
@@ -70,75 +69,171 @@ tests/
 
 ### Prérequis
 
-- PHP 8.4+ (testé sur PHP 8.5) avec extensions `ctype`, `iconv`, `pdo_mysql`, `openssl`
-- Composer 2.x
-- MySQL 8 (testé via WAMP `mysql8.4.7`)
-- OpenSSL (livré avec Git Bash sous Windows)
+- **PHP 8.4** (8.4.20 recommandé) — VS17 x64 **Non Thread Safe**
+  ⚠️ PHP 8.5 n'est **pas** compatible (`lcobucci/jwt` exige `~8.2 || ~8.3 || ~8.4`)
+- **Composer 2.x**
+- **MySQL** (via WAMP, XAMPP, ou installation directe)
+- **Symfony CLI** (recommandé pour `symfony serve`)
+- **OpenSSL** (livré avec PHP)
 
-### Étapes (procédure validée — Git Bash ou PowerShell)
+Extensions PHP requises : `ctype`, `iconv`, `mbstring`, `openssl`, `pdo_mysql`, `intl`, `sodium`, `curl`, `fileinfo`, `zip`, `gd`.
 
-```bash
-# 1. Cloner et installer les dépendances
+---
+
+### A. Installation de l'environnement Windows (one-time setup)
+
+#### A.1 — Installer PHP 8.4
+
+1. Télécharger **PHP 8.4.x VS17 x64 Non Thread Safe** :
+   👉 https://windows.php.net/downloads/releases/archives/
+   Chercher : `php-8.4.X-nts-Win32-vs17-x64.zip` (≈ 30 Mo, **pas** le `php-test-pack`)
+2. Extraire dans `C:\php`
+3. Le dossier doit contenir : `php.exe`, `php.ini-development`, dossier `ext/`
+
+#### A.2 — Configurer `php.ini`
+
+```powershell
+Copy-Item C:\php\php.ini-development C:\php\php.ini
+notepad C:\php\php.ini
+```
+
+Décommenter (enlever le `;` au début) ces lignes :
+
+```ini
+extension_dir = "ext"
+extension=curl
+extension=fileinfo
+extension=gd
+extension=intl
+extension=mbstring
+extension=openssl
+extension=pdo_mysql
+extension=sodium
+extension=zip
+extension=opcache
+```
+
+#### A.3 — Ajouter PHP au PATH
+
+PowerShell **en administrateur** :
+
+```powershell
+[Environment]::SetEnvironmentVariable("Path", $env:Path + ";C:\php", [EnvironmentVariableTarget]::Machine)
+```
+
+**Fermer toutes les fenêtres PowerShell**, en rouvrir une nouvelle, puis vérifier :
+
+```powershell
+php -v
+php -m | Select-String "sodium|intl|pdo_mysql|mbstring|openssl"
+```
+
+Doit afficher `PHP 8.4.x` et lister les 5 extensions.
+
+#### A.4 — Configurer `OPENSSL_CONF` (indispensable pour générer les clés JWT)
+
+```powershell
+[Environment]::SetEnvironmentVariable("OPENSSL_CONF", "C:\php\extras\ssl\openssl.cnf", [EnvironmentVariableTarget]::User)
+```
+
+Fermer/rouvrir PowerShell.
+
+#### A.5 — Installer Composer
+
+👉 https://getcomposer.org/Composer-Setup.exe — exécuter, suivre l'assistant.
+
+Vérifier : `composer -V`
+
+#### A.6 — Installer Symfony CLI
+
+👉 https://symfony.com/download — installeur Windows.
+
+Vérifier : `symfony -v`
+
+#### A.7 — Installer WAMP (ou autre MySQL)
+
+👉 https://www.wampserver.com/
+
+Démarrer WAMP, l'icône doit être **verte** (Apache + MySQL actifs).
+
+> **Changer le navigateur Wamp pour Chrome** : clic gauche sur l'icône Wamp → **Outils** → **Utiliser un navigateur autre que IE** → naviguer vers `C:\Program Files\Google\Chrome\Application\chrome.exe`.
+
+---
+
+### B. Installation du projet
+
+#### B.1 — Cloner et installer les dépendances
+
+```powershell
 git clone <url> tournois-symfony
 cd tournois-symfony
 composer install
 ```
 
-#### 2. Configurer la base de données
+#### B.2 — Configurer la base de données
 
-Créer un fichier **`.env`** à la racine du projet contenant :
-```
-DATABASE_URL="mysql://root@127.0.0.1:3306/tournois?serverVersion=8.0.32&charset=utf8mb4"
-```
-> Adapter `root@127.0.0.1:3306` à votre configuration MySQL/WAMP locale.
-> Sur WAMP, démarrer Apache + MySQL avant de continuer.
+Créer `.env.local` à la racine (copie de `.env`) :
 
-#### 3. Créer la base et charger les fixtures
-```bash
+```powershell
+Copy-Item .env .env.local
+notepad .env.local
+```
+
+Adapter la ligne `DATABASE_URL` selon votre version MySQL(visible dans Wamp → MySQL → Version) :
+
+```env
+# MySQL (WAMP par défaut)
+DATABASE_URL="mysql://root:@127.0.0.1:3306/tournois?serverVersion=8.0.31&charset=utf8mb4"
+
+```
+
+> Sur WAMP par défaut : user `root`, mot de passe vide, port `3306`.
+> S'assurer que l'icône Wamp est **verte** avant de continuer.
+
+#### B.3 — Créer la base et charger les fixtures
+
+```powershell
+php bin/console doctrine:database:drop --force --if-exists
 php bin/console doctrine:database:create
 php bin/console doctrine:schema:create
 php bin/console doctrine:fixtures:load --no-interaction
+php bin/console cache:clear
 ```
 
-#### 4. Générer les clés JWT (RSA 4096)
+#### B.4 — Générer les clés JWT (RSA 4096)
 
-```bash
+```powershell
 php bin/console lexik:jwt:generate-keypair --overwrite
 ```
 
-Commande multiplateforme (Linux / macOS / Windows). Crée `config/jwt/private.pem` + `public.pem` à partir de la passphrase définie dans `.env`.
+> Si erreur `error:80000003:system library::No such process`, c'est que `OPENSSL_CONF` n'est pas défini (cf. étape A.4). Solution rapide :
+> ```powershell
+> $env:OPENSSL_CONF = "C:\php\extras\ssl\openssl.cnf"
+> php bin/console lexik:jwt:generate-keypair --overwrite
+> ```
 
-#### 5. Démarrer le serveur
-```bash
+Crée `config/jwt/private.pem` + `public.pem` à partir de la passphrase définie dans `.env`.
+
+#### B.5 — Démarrer le serveur
+
+```powershell
 symfony server:start
-# ou, sans le binaire Symfony :
-php -S 127.0.0.1:8000 -t public
+
 ```
 
-L'application est accessible sur **http://127.0.0.1:8000**.
+L'application est accessible sur **https://127.0.0.1:8000** (ou `http://` selon la commande utilisée).
 
-#### 6. Vérification rapide
-```bash
+Pour suivre les logs : `symfony server:log`
+Pour arrêter : `symfony server:stop`
+
+#### B.6 — Vérification rapide
+
+```powershell
 # Doit retourner un token JWT
-curl -X POST http://127.0.0.1:8000/api/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@tournois.fr","password":"admin123"}'
+curl -X POST http://127.0.0.1:8000/api/login `
+  -H "Content-Type: application/json" `
+  -d '{\"email\":\"admin@tournois.fr\",\"password\":\"admin123\"}'
 ```
-Si vous obtenez un `token`, l'installation est fonctionnelle. Voir [`TESTING.md`](./TESTING.md) pour la suite des tests Postman.
-
-> **Alternative BDD** : un dump SQL `tournois.sql` à jour est fourni à la racine — `mysql -u root tournois < tournois.sql` (à utiliser à la place des étapes 3). Préférer cependant les fixtures (toujours synchronisées avec le code).
-
-### Dépannage
-
-| Symptôme | Solution |
-|----------|----------|
-| `Could not find driver` | Activer l'extension `pdo_mysql` dans `php.ini` |
-| `SQLSTATE[HY000] [2002]` | MySQL n'est pas démarré (lancer WAMP) |
-| Erreurs PHP dans `var/cache/` | `php bin/console cache:clear` |
-| `Invalid JWT Token` après 1h | Token expiré — refaire `POST /api/login` |
-| `';' expected` après upgrade PHP | Vider le cache : `rm -rf var/cache/*` |
-
----
 
 ## Comptes de test
 
