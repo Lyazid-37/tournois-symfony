@@ -17,6 +17,7 @@
 11. [Tests](#tests)
 12. [Documentation complémentaire](#documentation-complémentaire)
 
+
 ---
 
 ## Fonctionnalités
@@ -69,42 +70,73 @@ tests/
 
 ### Prérequis
 
-- PHP 8.4+ avec extensions `ctype`, `iconv`, `pdo_mysql`, `openssl`
+- PHP 8.4+ (testé sur PHP 8.5) avec extensions `ctype`, `iconv`, `pdo_mysql`, `openssl`
 - Composer 2.x
 - MySQL 8 (testé via WAMP `mysql8.4.7`)
 - OpenSSL (livré avec Git Bash sous Windows)
 
-### Étapes
+### Étapes (procédure validée — Git Bash ou PowerShell)
 
 ```bash
 # 1. Cloner et installer les dépendances
 git clone <url> tournois-symfony
 cd tournois-symfony
 composer install
+```
 
-# 2. Configurer la base de données
-# Créer .env.local à la racine :
-echo 'DATABASE_URL="mysql://root@127.0.0.1:3306/tournois?serverVersion=8.0.32&charset=utf8mb4"' > .env.local
+#### 2. Configurer la base de données
 
-# 3. Créer le schéma et charger les fixtures
+Créer un fichier **`.env`** à la racine du projet contenant :
+```
+DATABASE_URL="mysql://root@127.0.0.1:3306/tournois?serverVersion=8.0.32&charset=utf8mb4"
+```
+> Adapter `root@127.0.0.1:3306` à votre configuration MySQL/WAMP locale.
+> Sur WAMP, démarrer Apache + MySQL avant de continuer.
+
+#### 3. Créer la base et charger les fixtures
+```bash
 php bin/console doctrine:database:create
 php bin/console doctrine:schema:create
 php bin/console doctrine:fixtures:load --no-interaction
-
-# 4. Générer les clés JWT
-mkdir -p config/jwt
-PASS=$(grep JWT_PASSPHRASE .env | cut -d= -f2)
-openssl genrsa -aes256 -passout pass:$PASS -out config/jwt/private.pem 4096
-openssl rsa -pubout -in config/jwt/private.pem -passin pass:$PASS -out config/jwt/public.pem
-
-# 5. Démarrer le serveur
-symfony server:start
-# ou : php -S 127.0.0.1:8000 -t public
 ```
 
-L'application est accessible sur `http://127.0.0.1:8000`.
+#### 4. Générer les clés JWT (RSA 4096)
 
-> **Alternative** : un dump SQL `tournois.sql` à jour est fourni à la racine. Préférer cependant les fixtures (toujours synchronisées avec le code).
+```bash
+php bin/console lexik:jwt:generate-keypair --overwrite
+```
+
+Commande multiplateforme (Linux / macOS / Windows). Crée `config/jwt/private.pem` + `public.pem` à partir de la passphrase définie dans `.env`.
+
+#### 5. Démarrer le serveur
+```bash
+symfony server:start
+# ou, sans le binaire Symfony :
+php -S 127.0.0.1:8000 -t public
+```
+
+L'application est accessible sur **http://127.0.0.1:8000**.
+
+#### 6. Vérification rapide
+```bash
+# Doit retourner un token JWT
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@tournois.fr","password":"admin123"}'
+```
+Si vous obtenez un `token`, l'installation est fonctionnelle. Voir [`TESTING.md`](./TESTING.md) pour la suite des tests Postman.
+
+> **Alternative BDD** : un dump SQL `tournois.sql` à jour est fourni à la racine — `mysql -u root tournois < tournois.sql` (à utiliser à la place des étapes 3). Préférer cependant les fixtures (toujours synchronisées avec le code).
+
+### Dépannage
+
+| Symptôme | Solution |
+|----------|----------|
+| `Could not find driver` | Activer l'extension `pdo_mysql` dans `php.ini` |
+| `SQLSTATE[HY000] [2002]` | MySQL n'est pas démarré (lancer WAMP) |
+| Erreurs PHP dans `var/cache/` | `php bin/console cache:clear` |
+| `Invalid JWT Token` après 1h | Token expiré — refaire `POST /api/login` |
+| `';' expected` après upgrade PHP | Vider le cache : `rm -rf var/cache/*` |
 
 ---
 
@@ -121,14 +153,16 @@ L'application est accessible sur `http://127.0.0.1:8000`.
 
 ## Routes de l'API
 
-Toutes les routes `/api/*` (sauf `/api/login`) exigent un en-tête `Authorization: Bearer <jwt>`.
+Toutes les routes `/api/*` (sauf `/api/login` et `/api/register`) exigent un en-tête `Authorization: Bearer <jwt>`.
+
+**Codes HTTP** : `200/201` succès, `400` validation, `401` non authentifié, `403` interdit (Voter ou rôle), `404` ressource inexistante. Les `PUT` et `DELETE` renvoient un message JSON `{ "message": "... updated/deleted" }`.
 
 ### Authentification
 
 | Méthode | Route | Description |
 |---------|-------|-------------|
 | POST | `/api/login` | Body : `{ "email": "...", "password": "..." }` → `{ "token": "..." }` |
-| POST | `/register` | Création publique d'un compte |
+| POST | `/api/register` | Création publique d'un compte (public, sans token) |
 
 ### Tournois
 
@@ -153,7 +187,7 @@ Toutes les routes `/api/*` (sauf `/api/login`) exigent un en-tête `Authorizatio
 
 | Méthode | Route |
 |---------|-------|
-| GET    | `/api/tournaments/{id}/registrations` |
+| GET    | `/api/tournaments/{id}/registrations` (inclut `player.emailAddress`) |
 | POST   | `/api/tournaments/{id}/registrations` |
 | DELETE | `/api/tournaments/{idTournament}/registrations/{idRegistration}` |
 
